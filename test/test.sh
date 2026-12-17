@@ -230,6 +230,26 @@ EOF
   assert_single_line_change "${file}" "${reference}" 'preserve bytes: only one line changed'
 }
 
+# test_preserves_mode confirms an executable file is still executable after the
+# rewrite.
+test_preserves_mode() {
+  : "case: preserve mode"
+  file="${work}/tool.sh"
+  cat >"${file}" <<'EOF'
+#!/bin/sh
+TOOL_VERSION = 1.0.0
+EOF
+  chmod 755 "${file}"
+  run "${file}" 'TOOL_VERSION' '2.0.0'
+  assert_status 0 'preserve mode: exits zero'
+  assert_file_contains "${file}" 'TOOL_VERSION = 2.0.0' 'preserve mode: new value written'
+  if [ -x "${file}" ]; then
+    pass 'preserve mode: file still executable'
+  else
+    fail 'preserve mode: file still executable' 'the executable bit was lost'
+  fi
+}
+
 # test_yaml_no_full_rewrite guards against the splice being replaced by a normalizing
 # rewrite (e.g. `yq -i`). The fixture carries comments, a blank line, and a second key
 # that a full-document rewrite would reflow or strip, so anything beyond the single
@@ -394,6 +414,7 @@ main() {
   test_keyed_idempotent
   test_keyed_plain_assignment
   test_preserves_bytes
+  test_preserves_mode
   test_yaml_no_full_rewrite
   test_yaml_leading_comment
   test_yaml_no_match

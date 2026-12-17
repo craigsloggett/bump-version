@@ -90,6 +90,10 @@ splice() (
   readonly temporary
   trap 'rm -f "${temporary}"' EXIT INT TERM HUP
 
+  # Start from a copy so the rewritten file keeps the mode of the original, such
+  # as the executable bit on a script.
+  cp -p "${file}" "${temporary}"
+
   # Splice over OLD in place so leading indentation, the key, and any trailing
   # inline comment on the line all survive.
   awk -v line="${line}" -v old="${old}" -v new="${new}" '
