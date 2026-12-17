@@ -1,5 +1,5 @@
 #!/bin/sh
-# Functional tests for src/bump_version.sh. Each case drives the real script as a
+# Functional tests for src/bump-version.sh. Each case drives the real script as a
 # subprocess against a throwaway fixture and asserts on exit status, captured output,
 # and resulting file contents. Pure POSIX, no test framework: run with `sh test/test.sh`.
 set -euf
@@ -370,7 +370,7 @@ EOF
 
 main() {
   here="$(cd "$(dirname "$0")" && pwd)"
-  script="${here}/../src/bump_version.sh"
+  script="${here}/../src/bump-version.sh"
   [ -f "${script}" ] || {
     printf '%s\n' "test: script not found: ${script}" >&2
     exit 1
