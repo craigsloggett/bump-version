@@ -118,7 +118,7 @@ assert_single_line_change() {
   fi
 }
 
-# test_yaml_bump rewrites a pinned YAML value addressed by a yq path.
+# test_yaml_bump rewrites a pinned YAML value addressed by a `yq` path.
 test_yaml_bump() {
   : "case: yaml bump"
   file="${work}/deps.yml"
@@ -273,7 +273,7 @@ EOF
   assert_single_line_change "${file}" "${reference}" 'leading comment: only one line changed'
 }
 
-# test_yaml_no_match fails when the yq path resolves to nothing.
+# test_yaml_no_match fails when the `yq` path resolves to nothing.
 test_yaml_no_match() {
   : "case: yaml no match"
   file="${work}/nomatch.yml"
@@ -287,7 +287,7 @@ EOF
   assert_output_contains 'key matched nothing' 'yaml no match: reports nothing matched'
 }
 
-# test_yaml_empty_match fails when the yq path traverses an empty sequence, yielding
+# test_yaml_empty_match fails when the `yq` path traverses an empty sequence, yielding
 # empty output rather than "null".
 test_yaml_empty_match() {
   : "case: yaml empty match"
@@ -300,7 +300,7 @@ EOF
   assert_output_contains 'key matched nothing' 'yaml empty match: reports nothing matched'
 }
 
-# test_yaml_multi_match fails when the yq path resolves to more than one line.
+# test_yaml_multi_match fails when the `yq` path resolves to more than one line.
 test_yaml_multi_match() {
   : "case: yaml multi match"
   file="${work}/multi.yml"
