@@ -1,9 +1,9 @@
 #!/bin/sh
 # Rewrites a single pinned version string in a file while preserving every other
-# byte. Locating the version differs by file type, a yq path for YAML or a leading
-# key token otherwise, but both resolve to the same (line, value) pair and a single
-# splice rewrites that value in place. The consumer resolves the desired version
-# and passes it in; this script only performs the edit.
+# byte. Locating the version differs by file type, a `yq` path for YAML or a
+# leading key token otherwise, but both resolve to the same (line, value) pair and
+# a single splice rewrites that value in place. The consumer resolves the desired
+# version and passes it in, and this script performs the edit.
 set -euf
 
 die() {
@@ -18,21 +18,22 @@ die() {
 
 command -v awk >/dev/null 2>&1 || die "awk not found"
 
-# locate_yaml resolves the key (a yq path) against the file to a "LINE VALUE" pair
-# on stdout, returning non-zero if the path matches nothing.
+# locate_yaml resolves the key (a `yq` path) against the file to a "LINE VALUE"
+# pair on stdout, returning non-zero if the path does not match.
 locate_yaml() (
-  # A missing simple path yields "null"; a path that traverses [] past a
+  # A missing simple path yields "null". A path that traverses [] past a
   # non-matching node yields empty. Neither is a realistic version, so treat both
-  # as no match rather than locate nothing and report success.
+  # as a failed match.
   current="$(yq "${key}" "${file}")"
   if [ -z "${current}" ] || [ "${current}" = "null" ]; then
     return 2
   fi
 
-  # yq numbers lines from the first content node, ignoring any leading blank lines,
-  # comments, or document markers, so its reported line is short by that count. Add
-  # the number of skipped leading lines back to recover the true file line.
-  offset="$(
+  # Some `yq` releases number lines from the first content node and skip leading
+  # blank lines, comments, and document markers. Other releases report the line in
+  # the file. The root node sits on the first content line, so the gap between
+  # that line and the line `yq` reports for the root corrects either numbering.
+  first_content_line="$(
     awk '
       BEGIN {
         blank_line      = "^[[:space:]]*$"
@@ -46,21 +47,22 @@ locate_yaml() (
       $0 ~ directive {
         next
       }
-      { print NR - 1; exit }
+      { print NR; exit }
     ' "${file}"
   )"
+  root_line="$(yq '. | line' "${file}")"
   line="$(yq "(${key}) | line" "${file}")"
 
-  printf '%s %s\n' "$((line + offset))" "${current}"
+  printf '%s %s\n' "$((line + first_content_line - root_line))" "${current}"
 )
 
 # locate_keyed resolves the key against the file to a "LINE VALUE" pair on stdout
 # by matching the first "KEY := value" assignment, returning non-zero if no such
 # assignment is present.
 locate_keyed() (
-  # The key is dynamic, so it is passed via -v; keys in scope are [A-Za-z0-9_-]
-  # and carry no regex metacharacters. The value is the assignment's third field,
-  # so the caller must only target lines whose value is a version.
+  # The key is dynamic, and -v passes it in. Keys in scope are [A-Za-z0-9_-],
+  # without regex metacharacters. The value is the third field of the assignment,
+  # and the caller must target a line whose value is a version.
   awk -v key="${key}" '
     BEGIN {
       assignment_operator = "[[:space:]]*:?="
@@ -148,7 +150,7 @@ main() {
   fi
 
   # Convenience: accumulate the file in a job-scoped list a step summary can cat.
-  # RUNNER_TEMP is shared across a job, so multiple bumps build one Markdown list.
+  # RUNNER_TEMP is shared across a job, so each bump adds to one Markdown list.
   if [ "${changed}" = true ] && [ -n "${RUNNER_TEMP:-}" ]; then
     # shellcheck disable=SC2016 # Backticks are a literal Markdown code-span, not a subshell.
     printf -- '- `%s`\n' "${file}" >>"${RUNNER_TEMP}/${summary_file}"

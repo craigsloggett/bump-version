@@ -1,6 +1,8 @@
 # bump-version
 
-Rewrites a single pinned version string in a file. YAML files are edited by `yq` path expression; all other files match the version-bearing line by a leading key token. The consumer resolves the desired version and passes it in.
+Rewrites a single pinned version string in a file. YAML files are edited by `yq`
+path expression. All other files match the version-bearing line by a leading key
+token. The consumer resolves the desired version and passes it in.
 
 ## Usage
 
@@ -40,9 +42,12 @@ jobs:
           version: ${{ steps.latest.outputs.version }}
 ```
 
-For YAML files, `key` is a `yq` path expression and the value is set exactly. For any other file, `key` names a space-separated assignment and the assignment's value is replaced with `version` while surrounding alignment is preserved.
+For YAML files, `key` is a `yq` path expression and the value is set exactly.
+For any other file, `key` names a space-separated assignment and the
+assignment's value is replaced with `version` while surrounding alignment is
+preserved.
 
-The action edits the file in place and fails if the key matches nothing.
+The action edits the file in place and fails if the key does not match.
 
 ## Inputs
 
@@ -60,4 +65,8 @@ The action edits the file in place and fails if the key matches nothing.
 | `changed` | Whether the file was modified. `false` if it already held the version.  |
 | `file`    | The path to the file that was edited (passthrough of the `file` input). |
 
-On a change, the action also appends `` - `<file>` `` to `${RUNNER_TEMP}/changed-files.md` (the filename is configurable via `summary-file`). `RUNNER_TEMP` is shared across a job, so several bumps accumulate one Markdown list that a later step can `cat` into `${GITHUB_STEP_SUMMARY}`.
+On a change, the action also appends `` - `<file>` `` to
+`${RUNNER_TEMP}/changed-files.md` (the filename is configurable via
+`summary-file`). `RUNNER_TEMP` is shared across a job, so repeated bumps
+accumulate one Markdown list that a later step can `cat` into
+`${GITHUB_STEP_SUMMARY}`.
